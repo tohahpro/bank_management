@@ -25,6 +25,8 @@ void adminMenu();
 void viewAllAccounts();
 void updateAdminInfo();
 
+void createAccount();
+void loginSystem();
 void accountMenu(struct Account acc);
 void updateAccountInfo(struct Account acc);
 
@@ -208,3 +210,111 @@ void viewAllAccounts()
     printf("Total Users: %d\n", count);
 }
 
+
+void createAccount() {
+    struct Account acc;
+    FILE *fp = fopen("accounts.txt", "a");
+
+    if (!fp) {
+        printf("File error!\n");
+        return;
+    }
+
+    acc.accountNumber = generateAccountNumber();
+    acc.balance = 0.0;
+
+    printf("Enter Full Name: ");
+    fgets(acc.name, sizeof(acc.name), stdin);
+    removeNewline(acc.name);
+
+    printf("Set Password: ");
+    scanf("%19s", acc.password);
+
+    fprintf(fp, "%d,%s,%s,%.2f\n",
+            acc.accountNumber,
+            acc.name,
+            acc.password,
+            acc.balance);
+
+    fclose(fp);
+
+    printf("Account created successfully!\n");
+    printf("Account Number: %d\n", acc.accountNumber);
+}
+
+int generateAccountNumber() {
+    FILE *fp = fopen("accounts.txt", "r");
+    struct Account acc;
+    int last = 1000;
+
+    if (!fp) return last + 1;
+
+    while (fscanf(fp, "%d,%49[^,],%19[^,],%f\n",
+           &acc.accountNumber, acc.name,
+           acc.password, &acc.balance) != EOF) {
+        last = acc.accountNumber;
+    }
+    fclose(fp);
+    return last + 1;
+}
+
+void loginSystem() {
+    FILE *fp = fopen("accounts.txt", "r");
+    struct Account acc;
+    int accNo, found = 0;
+    char pass[20];
+
+    if (!fp) {
+        printf("No accounts found!\n");
+        return;
+    }
+
+    printf("Account Number: ");
+    scanf("%d", &accNo);
+    printf("Password: ");
+    scanf("%19s", pass);
+
+    while (fscanf(fp, "%d,%49[^,],%19[^,],%f\n",
+           &acc.accountNumber, acc.name,
+           acc.password, &acc.balance) != EOF) {
+
+        if (acc.accountNumber == accNo &&
+            strcmp(acc.password, pass) == 0) {
+            found = 1;
+            break;
+        }
+    }
+    fclose(fp);
+
+    if (found) {
+        printf("Login successful!\n");
+        accountMenu(acc);
+    } else {
+        printf("Invalid login!\n");
+    }
+}
+
+void accountMenu(struct Account acc) {
+    int choice;
+    while (1) {
+        getAccountByNumber(acc.accountNumber, &acc);
+
+        printf("\n===== Account Menu =====\n");
+        printf("1. Deposit\n2. Withdraw\n3. View\n4. Update Info\n5. Logout\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+        getchar();
+
+        switch (choice) {
+            case 1: depositMoney(acc); break;
+            case 2: withdrawMoney(acc); break;
+            case 3:
+                printf("Name: %s\nBalance: %.2f\n",
+                       acc.name, acc.balance);
+                break;
+            case 4: updateAccountInfo(acc); break;
+            case 5: return;
+            default: printf("Invalid choice!\n");
+        }
+    }
+}
