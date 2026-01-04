@@ -27,6 +27,9 @@ void updateAdminInfo();
 
 void createAccount();
 void loginSystem();
+void depositMoney(struct Account acc);
+void withdrawMoney(struct Account acc);
+void updateAccount(struct Account acc);
 void accountMenu(struct Account acc);
 void updateAccountInfo(struct Account acc);
 
@@ -317,4 +320,100 @@ void accountMenu(struct Account acc) {
             default: printf("Invalid choice!\n");
         }
     }
+}
+
+void depositMoney(struct Account acc) {
+    float amount;
+    printf("Amount to deposit: ");
+    scanf("%f", &amount);
+
+    if (amount <= 0) {
+        printf("Invalid amount!\n");
+        return;
+    }
+
+    acc.balance += amount;
+    updateAccount(acc);
+    printf("Deposit successful!\n");
+    printf("Deposited Amount : %.2f\n", amount);
+    printf("Total Balance    : %.2f\n", acc.balance);
+}
+
+void withdrawMoney(struct Account acc) {
+    float amount;
+    printf("Amount to withdraw: ");
+    scanf("%f", &amount);
+
+    if (amount <= 0 || amount > acc.balance) {
+        printf("Invalid amount!\n");
+        return;
+    }
+
+    acc.balance -= amount;
+    updateAccount(acc);
+    printf("Withdrawal successful!\n");
+    printf("Withdrawn Amount : %.2f\n", amount);
+    printf("Remaining Balance: %.2f\n", acc.balance);
+}
+
+void updateAccountInfo(struct Account acc) {
+    printf("New Full Name: ");
+    fgets(acc.name, sizeof(acc.name), stdin);
+    removeNewline(acc.name);
+
+    printf("New Password: ");
+    scanf("%19s", acc.password);
+
+    updateAccount(acc);
+    printf("Account updated successfully!\n");
+}
+
+void updateAccount(struct Account updatedAcc) {
+    FILE *fp = fopen("accounts.txt", "r");
+    FILE *tmp = fopen("temp.txt", "w");
+    struct Account acc;
+
+    if (!fp || !tmp) return;
+
+    while (fscanf(fp, "%d,%49[^,],%19[^,],%f\n",
+           &acc.accountNumber, acc.name,
+           acc.password, &acc.balance) != EOF) {
+
+        if (acc.accountNumber == updatedAcc.accountNumber)
+            fprintf(tmp, "%d,%s,%s,%.2f\n",
+                    updatedAcc.accountNumber,
+                    updatedAcc.name,
+                    updatedAcc.password,
+                    updatedAcc.balance);
+        else
+            fprintf(tmp, "%d,%s,%s,%.2f\n",
+                    acc.accountNumber,
+                    acc.name,
+                    acc.password,
+                    acc.balance);
+    }
+
+    fclose(fp);
+    fclose(tmp);
+    remove("accounts.txt");
+    rename("temp.txt", "accounts.txt");
+}
+
+int getAccountByNumber(int accNo, struct Account *acc) {
+    FILE *fp = fopen("accounts.txt", "r");
+    if (!fp) return 0;
+
+    while (fscanf(fp, "%d,%49[^,],%19[^,],%f\n",
+           &acc->accountNumber,
+           acc->name,
+           acc->password,
+           &acc->balance) != EOF) {
+
+        if (acc->accountNumber == accNo) {
+            fclose(fp);
+            return 1;
+        }
+    }
+    fclose(fp);
+    return 0;
 }
